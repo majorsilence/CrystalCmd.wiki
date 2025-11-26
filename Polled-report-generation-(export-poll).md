@@ -1,17 +1,17 @@
 
 ## Overview
 
-The server exposes a polled report generation endpoint at {serverUrl}/poll with two steps:
-1.POST /poll — upload the request (report template + data). Server responds with an upload id (body = id) and HTTP 200 on success.
-2.GET /poll — poll using the upload id (sent in the id request header). Server returns:
+The server exposes a polled report generation endpoint at {serverUrl}/export/poll with two steps:
+1.POST /export/poll — upload the request (report template + data). Server responds with an upload id (body = id) and HTTP 200 on success.
+2.GET /export/poll — poll using the upload id (sent in the id request header). Server returns:
 - 202 Accepted while the report is still processing
 - 200 OK with the generated report stream (binary PDF) when complete
 - non-2xx for errors (response body contains an error message)
 
 Key request/response details
-- POST /poll
+- POST /export/poll
 - Method: POST
-- URI: ${serverUrl.TrimEnd('/')}/poll
+- URI: ${serverUrl.TrimEnd('/')}/export/poll
 - Body: JSON (the client serializes an object containing ReportData and Template).
 - The client sends the JSON gzipped and sets:
   - Content-Type: application/json
@@ -19,9 +19,9 @@ Key request/response details
   - Accept: application/json
 - Authorization: either Authorization: Bearer <token> or Authorization: Basic <base64(user:pass)>
 - Response: body contains the upload id (string). Status 200 on success.
-- GET /poll
+- GET /export/poll
   - Method: GET
-  - URI: ${serverUrl.TrimEnd('/')}/poll
+  - URI: ${serverUrl.TrimEnd('/')}/export/poll
   - Headers:
     - id: <upload-id> (required)
     - Same Authorization form as POST
@@ -73,7 +73,7 @@ poll until success and save the resulting binary to report.pdf.
 
 ```bash
 # Variables
-SERVER="https://c.majorsilence.com/export"
+SERVER="https://c.majorsilence.com"
 TEMPLATE_FILE="thereport.rpt"
 PAYLOAD_JSON="payload.json"
 PAYLOAD_GZ="payload.json.gz"
@@ -101,7 +101,7 @@ UPLOAD_ID=$(curl -s \
   -H "Accept: application/json" \
   -H "Authorization: Bearer ${TOKEN}" \
   --data-binary @"${PAYLOAD_GZ}" \
-  "${SERVER}/poll")
+  "${SERVER}/export/poll")
 
 echo "Upload id: ${UPLOAD_ID}"
 
@@ -112,7 +112,7 @@ while true; do
     -H "User-Agent: ${USER_AGENT}" \
     -H "id: ${UPLOAD_ID}" \
     -H "Authorization: Bearer ${TOKEN}" \
-    "${SERVER}/poll")
+    "${SERVER}/export/poll")
 
   if [ "${HTTP_STATUS}" = "202" ]; then
     # still processing
